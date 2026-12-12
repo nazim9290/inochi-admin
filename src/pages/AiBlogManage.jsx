@@ -86,6 +86,17 @@ const AiBlogManage = () => {
     }
   };
 
+  // EN: Robot-proposed topics wait in 'review'; approving moves them to 'pending' for the daily writer.
+  // BN: রোবটের প্রস্তাবিত topic 'review'-এ অপেক্ষা করে; অনুমোদন দিলে 'pending' হয়, তারপর দৈনিক লেখায় যায়।
+  const approveTopic = async (id) => {
+    try {
+      await api.post(`/ai-blog/queue/${id}/approve`);
+      loadAll();
+    } catch (err) {
+      alert('অনুমোদন দেওয়া যায়নি');
+    }
+  };
+
   const runNow = async () => {
     const ok = await confirmDialog({
       title: 'এখনই একটি blog generate করবেন?',
@@ -188,10 +199,25 @@ const AiBlogManage = () => {
                       )}
                     </div>
                     <p className="mt-1 text-sm text-brand-navy break-words">{q.topic}</p>
+                    {q.status === 'review' && (
+                      <p className="mt-1 text-xs text-brand-slate">
+                        Google সার্চ থেকে SEO রোবটের প্রস্তাব। ঠিক মনে হলে ✓ অনুমোদন দিন, না হলে × দিয়ে বাদ দিন। অনুমোদন ছাড়া
+                        এটা নিয়ে কোনো লেখা হবে না।
+                      </p>
+                    )}
                     {q.keywordsCsv && (
                       <p className="mt-1 text-xs text-brand-slate/70 break-words">kw: {q.keywordsCsv}</p>
                     )}
                   </div>
+                  {q.status === 'review' && (
+                    <button
+                      type="button"
+                      onClick={() => approveTopic(q.id)}
+                      className="mr-2 rounded bg-brand-teal px-2 py-1 text-xs font-semibold text-white hover:bg-brand-navy"
+                    >
+                      ✓ অনুমোদন
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => removeTopic(q.id)}
@@ -319,17 +345,21 @@ function StatusBanner({ status }) {
   );
 }
 
-// EN: Tiny status chip — colour-codes pending / used / failed.
-// BN: ছোট status chip — pending / used / failed colour-code করে।
+// EN: Tiny status chip — colour-codes pending / used / failed / review.
+// BN: ছোট status chip — pending / used / failed / review colour-code করে।
 function StatusChip({ status }) {
   const styles =
     status === 'used'
       ? 'bg-emerald-100 text-emerald-700'
       : status === 'failed'
         ? 'bg-red-100 text-red-700'
-        : 'bg-amber-100 text-amber-800';
+        : status === 'review'
+          ? 'bg-brand-teal/15 text-brand-navy'
+          : 'bg-amber-100 text-amber-800';
   return (
-    <span className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${styles}`}>{status}</span>
+    <span className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${styles}`}>
+      {status === 'review' ? 'অনুমোদনের অপেক্ষায়' : status}
+    </span>
   );
 }
 
